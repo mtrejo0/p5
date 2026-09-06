@@ -84,12 +84,14 @@ function draw() {
 
   t += tSlider.value() / 100;
 
-  // Display slider labels
+  // Display slider labels (only the last-touched hate mode is active)
   fill(255);
   noStroke();
   textSize(14);
   text(`Wave Speed: ${tSlider.value()}`, 20, 35);
   text(`Amplitude: ${rSlider.value()}`, 20, 75);
-  text(`Hate Frequency: ${frameCountSlider.value()}`, 20, 115);
-  text(`Hate Randomness: ${randomSlider.value()}%`, 20, 155);
+  fill(lastUsedMethod === 0 ? 255 : 100);
+  text(`Hate mode: every ${31 - frameCountSlider.value()} frames${lastUsedMethod === 0 ? ' (on)' : ''}`, 20, 115);
+  fill(lastUsedMethod === 1 ? 255 : 100);
+  text(`Hate mode: ${randomSlider.value()}% chance${lastUsedMethod === 1 ? ' (on)' : ''}`, 20, 155);
 }
