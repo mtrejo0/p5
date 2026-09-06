@@ -37,7 +37,7 @@ function setup() {
     lastUsedMethod = 0; // Set the last used method to frameCount when frameCountSlider is changed
   });
 
-  randomSlider = createSlider(0, 50, 5);
+  randomSlider = createSlider(0, 100, 5);
   randomSlider.position(20, 160);
   randomSlider.changed(() => {
     lastUsedMethod = 1; // Set the last used method to Math.random when randomSlider is changed
@@ -72,6 +72,7 @@ function draw() {
   }
   
 
+  textSize(textSizeValue);
   for (let i = 1; i < iLoveYouHistory.length; i++) {
     let n = iLoveYouHistory.length - i;
     color = (i * 2) % 255;
@@ -82,4 +83,13 @@ function draw() {
   }
 
   t += tSlider.value() / 100;
+
+  // Display slider labels
+  fill(255);
+  noStroke();
+  textSize(14);
+  text(`Wave Speed: ${tSlider.value()}`, 20, 35);
+  text(`Amplitude: ${rSlider.value()}`, 20, 75);
+  text(`Hate Frequency: ${frameCountSlider.value()}`, 20, 115);
+  text(`Hate Randomness: ${randomSlider.value()}%`, 20, 155);
 }
