@@ -13,9 +13,20 @@ let rightBallColor;
 
 let balls = [];
 
+let gridTop = 0;
+let gridLeft = 0;
+
+function layoutGrid() {
+  const playH = Math.max(200, height - ClipRecorder.bottomReserve());
+  cellSize = Math.min(width / cols, playH / rows);
+  gridLeft = (width - cellSize * cols) / 2;
+  gridTop = (playH - cellSize * rows) / 2;
+}
+
 function setup() {
-  createCanvas(500, 500);
-  cellSize = width / cols;
+  createCanvas(windowWidth, windowHeight);
+  ClipRecorder.configure({ fileBase: "color-grid-war", title: "Color Grid War", light: true });
+  layoutGrid();
   leftColor = color(220); // light grey
   rightColor = color(0);  // black
   leftBallColor = color(0); 
@@ -34,8 +45,8 @@ function setup() {
   }
 
   // two balls: one LEFT color, one RIGHT color
-  balls.push(new Ball(cellSize * 1.5, cellSize * (rows/2), LEFT));
-  balls.push(new Ball(cellSize * (cols - 1.5), cellSize * (rows/2), RIGHT));
+  balls.push(new Ball(gridLeft + cellSize * 1.5, gridTop + cellSize * (rows/2), LEFT));
+  balls.push(new Ball(gridLeft + cellSize * (cols - 1.5), gridTop + cellSize * (rows/2), RIGHT));
 }
 
 function draw() {
@@ -50,15 +61,17 @@ function draw() {
         fill(rightColor);
       }
       stroke(180);
-      rect(i * cellSize, j * cellSize, cellSize, cellSize);
+      rect(gridLeft + i * cellSize, gridTop + j * cellSize, cellSize, cellSize);
     }
   }
 
   // balls move and interact
   for (let ball of balls) {
-    ball.move();
+    if (ClipRecorder.isLive()) {
+      ball.move();
+      ball.convertBlock();
+    }
     ball.show();
-    ball.convertBlock();
   }
 
   // display counts
@@ -73,10 +86,25 @@ function draw() {
   fill(0);
   textSize(20);
   textAlign(LEFT, TOP);
-  text("Left: " + leftCount, 10, 10);
+  text("Left: " + leftCount, gridLeft + 10, gridTop + 10);
   fill(255);
   textAlign(RIGHT, TOP);
-  text("Right: " + rightCount, width - 100, 10);
+  text("Right: " + rightCount, gridLeft + cols * cellSize - 10, gridTop + 10);
+  ClipRecorder.draw();
+}
+
+function mousePressed() {
+  ClipRecorder.press(mouseX, mouseY);
+}
+
+function touchStarted() {
+  ClipRecorder.press(mouseX, mouseY);
+  return false;
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+  layoutGrid();
 }
 
 class Ball {
@@ -96,10 +124,10 @@ class Ball {
 
     // Check collision with opposite colored cells
     // Check the cells that the ball's circle would touch
-    let minI = floor((nextX - this.radius) / cellSize);
-    let maxI = floor((nextX + this.radius) / cellSize);
-    let minJ = floor((nextY - this.radius) / cellSize);
-    let maxJ = floor((nextY + this.radius) / cellSize);
+    let minI = floor((nextX - this.radius - gridLeft) / cellSize);
+    let maxI = floor((nextX + this.radius - gridLeft) / cellSize);
+    let minJ = floor((nextY - this.radius - gridTop) / cellSize);
+    let maxJ = floor((nextY + this.radius - gridTop) / cellSize);
 
     let bounceX = false;
     let bounceY = false;
@@ -109,10 +137,10 @@ class Ball {
         if (i >= 0 && i < cols && j >= 0 && j < rows) {
           if (grid[i][j] !== this.side) {
             // Check if ball actually intersects this cell
-            let cellLeft = i * cellSize;
-            let cellRight = (i + 1) * cellSize;
-            let cellTop = j * cellSize;
-            let cellBottom = (j + 1) * cellSize;
+              let cellLeft = gridLeft + i * cellSize;
+              let cellRight = gridLeft + (i + 1) * cellSize;
+              let cellTop = gridTop + j * cellSize;
+              let cellBottom = gridTop + (j + 1) * cellSize;
 
             if (nextX + this.radius > cellLeft && nextX - this.radius < cellRight &&
                 nextY + this.radius > cellTop && nextY - this.radius < cellBottom) {
@@ -122,8 +150,8 @@ class Ball {
               console.log('change')
 
               // Determine if collision is more horizontal or vertical
-              let currentI = floor(this.x / cellSize);
-              let currentJ = floor(this.y / cellSize);
+              let currentI = floor((this.x - gridLeft) / cellSize);
+              let currentJ = floor((this.y - gridTop) / cellSize);
 
               if (i !== currentI) bounceX = true;
               if (j !== currentJ) bounceY = true;
@@ -154,13 +182,15 @@ class Ball {
     this.y = nextY;
 
     // Bounce off canvas edges
-    if (this.x - this.radius < 0 || this.x + this.radius > width) {
+    const gridRight = gridLeft + cols * cellSize;
+    const gridBottom = gridTop + rows * cellSize;
+    if (this.x - this.radius < gridLeft || this.x + this.radius > gridRight) {
       this.vel.x *= -1;
-      this.x = constrain(this.x, this.radius, width - this.radius);
+      this.x = constrain(this.x, gridLeft + this.radius, gridRight - this.radius);
     }
-    if (this.y - this.radius < 0 || this.y + this.radius > height) {
+    if (this.y - this.radius < gridTop || this.y + this.radius > gridBottom) {
       this.vel.y *= -1;
-      this.y = constrain(this.y, this.radius, height - this.radius);
+      this.y = constrain(this.y, gridTop + this.radius, gridBottom - this.radius);
     }
   }
 
@@ -178,8 +208,8 @@ class Ball {
 
   convertBlock() {
     // Convert the grid cell this ball is currently over
-    let i = floor(this.x / cellSize);
-    let j = floor(this.y / cellSize);
+    let i = floor((this.x - gridLeft) / cellSize);
+    let j = floor((this.y - gridTop) / cellSize);
     if (i >= 0 && i < cols && j >= 0 && j < rows) {
       if (grid[i][j] !== this.side) {
         grid[i][j] = this.side;

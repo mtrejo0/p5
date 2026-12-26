@@ -12,6 +12,7 @@ let t = 0;
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
+  ClipRecorder.configure({ fileBase: "star-morph", title: "Star Morph" });
   for (let i = 0; i < NUM_STARS; i++) {
     let n = floor(random(5, 9));
     let k = n === 8 ? 3 : 2;
@@ -30,9 +31,10 @@ function setup() {
 
 function draw() {
   background(10);
-  t += SPEED;
+  if (ClipRecorder.isLive()) t += SPEED;
 
   for (let s of stars) {
+    if (ClipRecorder.isLive()) {
     s.x += s.vx;
     s.y += s.vy;
 
@@ -41,9 +43,20 @@ function draw() {
 
     s.x = constrain(s.x, s.radius, width - s.radius);
     s.y = constrain(s.y, s.radius, height - s.radius);
+    }
 
     drawStar(s);
   }
+  ClipRecorder.draw();
+}
+
+function mousePressed() {
+  ClipRecorder.press(mouseX, mouseY);
+}
+
+function touchStarted() {
+  ClipRecorder.press(mouseX, mouseY);
+  return false;
 }
 
 function lineIntersect(x1, y1, x2, y2, x3, y3, x4, y4) {

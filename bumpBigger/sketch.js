@@ -15,14 +15,32 @@ let t = 0
 function setup() {
   createCanvas(windowWidth, windowHeight);
   colorMode(HSB, 255);
+  ClipRecorder.configure({ fileBase: "bump-bigger", title: "Get bigger after every collision" });
 }
 
 function draw() {
   background(0, 30);
   drawBall();
-  moveBall();
-  checkCollision();
-  t += 1
+  if (ClipRecorder.isLive()) {
+    moveBall();
+    checkCollision();
+    t += 1
+  }
+  ClipRecorder.draw();
+  colorMode(HSB, 255);
+}
+
+function mousePressed() {
+  ClipRecorder.press(mouseX, mouseY);
+}
+
+function touchStarted() {
+  ClipRecorder.press(mouseX, mouseY);
+  return false;
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
 }
 
 function drawBall() {
