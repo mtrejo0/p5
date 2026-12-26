@@ -47,6 +47,9 @@ let audioAnalyser = null;
 let audioPeak = 0;
 let pendingPop = 0;
 let lastSplitSound = 0;
+let popLink = null;
+const SHARE_URL = "https://moisestrejo.com/circle_split";
+const SHARE_LABEL = "moisestrejo.com/circle_split";
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
@@ -603,7 +606,35 @@ function drawSparks() {
   }
 }
 
+function drawShareLink(x, y, size) {
+  textSize(size);
+  const w = textWidth(SHARE_LABEL);
+  popLink = { x, y, w, h: size * 1.5 };
+  noStroke();
+  fill(156, 206, 255);
+  text(SHARE_LABEL, x, y);
+  stroke(156, 206, 255);
+  strokeWeight(Math.max(1, size * 0.06));
+  line(x, y + size + 2, x + w, y + size + 2);
+  noStroke();
+}
+
+function hitShareLink(x, y) {
+  if (!popped || !popLink) return false;
+  return (
+    x >= popLink.x &&
+    x <= popLink.x + popLink.w &&
+    y >= popLink.y &&
+    y <= popLink.y + popLink.h
+  );
+}
+
+function openShareLink() {
+  window.open(SHARE_URL, "_blank", "noopener,noreferrer");
+}
+
 function drawHud() {
+  popLink = null;
   if (flash > 0.04) {
     noStroke();
     fill(255, 255, 255, flash * 28);
@@ -627,6 +658,8 @@ function drawHud() {
       fill(206, 218, 242);
       textSize(Math.round(22 * scale));
       text("Press R to start again.", pad, y);
+      y += Math.round(36 * scale);
+      drawShareLink(pad, y, Math.round(20 * scale));
     } else {
       text("Balls  " + balls.length, pad, y);
       y += Math.round(36 * scale);
@@ -660,6 +693,7 @@ function drawHud() {
     fill(170, 186, 220);
     textSize(14);
     text("Press R to start again.", pad, 46);
+    drawShareLink(pad, 72, 16);
   } else {
     text("Balls  " + balls.length, pad, 22);
     fill(170, 186, 220);
@@ -685,11 +719,19 @@ let lastDropFrame = -10;
 
 function mousePressed() {
   unlockAudio();
+  if (hitShareLink(mouseX, mouseY)) {
+    openShareLink();
+    return;
+  }
   dropBall(mouseX, mouseY);
 }
 
 function touchStarted() {
   unlockAudio();
+  if (hitShareLink(mouseX, mouseY)) {
+    openShareLink();
+    return false;
+  }
   dropBall(mouseX, mouseY);
   return false;
 }
