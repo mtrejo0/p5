@@ -92,7 +92,7 @@ function layoutArena() {
   const phone = phoneLayout();
   const scale = phone ? phoneScale() : 1;
   const topSafe = phone ? Math.round(176 * scale) : 96;
-  const bottomSafe = phone ? Math.round(72 * scale) : 64;
+  const bottomSafe = phone ? Math.round(108 * scale) : 88;
   const availH = Math.max(160, height - topSafe - bottomSafe);
   arenaR = Math.min(width * 0.42, availH * 0.44);
   cx = width / 2;
@@ -606,13 +606,16 @@ function drawSparks() {
   }
 }
 
-function drawShareLink(x, y, size) {
+function drawShareLinkBottom(size, bottom) {
+  textAlign(CENTER, TOP);
   textSize(size);
   const w = textWidth(SHARE_LABEL);
-  popLink = { x, y, w, h: size * 1.5 };
+  const x = width / 2 - w / 2;
+  const y = height - bottom - size;
+  popLink = { x, y, w, h: size * 1.6 };
   noStroke();
   fill(156, 206, 255);
-  text(SHARE_LABEL, x, y);
+  text(SHARE_LABEL, width / 2, y);
   stroke(156, 206, 255);
   strokeWeight(Math.max(1, size * 0.06));
   line(x, y + size + 2, x + w, y + size + 2);
@@ -620,7 +623,7 @@ function drawShareLink(x, y, size) {
 }
 
 function hitShareLink(x, y) {
-  if (!popped || !popLink) return false;
+  if (!popLink) return false;
   return (
     x >= popLink.x &&
     x <= popLink.x + popLink.w &&
@@ -658,8 +661,6 @@ function drawHud() {
       fill(206, 218, 242);
       textSize(Math.round(22 * scale));
       text("Press R to start again.", pad, y);
-      y += Math.round(36 * scale);
-      drawShareLink(pad, y, Math.round(20 * scale));
     } else {
       text("Balls  " + balls.length, pad, y);
       y += Math.round(36 * scale);
@@ -681,8 +682,9 @@ function drawHud() {
     text(
       popped ? "R to reset" : "Tap inside the circle to drop a ball",
       width / 2,
-      height - Math.round(20 * scale)
+      height - Math.round(48 * scale)
     );
+    drawShareLinkBottom(Math.round(18 * scale), Math.round(16 * scale));
     return;
   }
 
@@ -693,7 +695,6 @@ function drawHud() {
     fill(170, 186, 220);
     textSize(14);
     text("Press R to start again.", pad, 46);
-    drawShareLink(pad, 72, 16);
   } else {
     text("Balls  " + balls.length, pad, 22);
     fill(170, 186, 220);
@@ -711,8 +712,9 @@ function drawHud() {
   text(
     popped ? "R to reset" : "Click inside the circle to drop a ball    ·    R to reset",
     width / 2,
-    height - 16
+    height - 40
   );
+  drawShareLinkBottom(16, 14);
 }
 
 let lastDropFrame = -10;
