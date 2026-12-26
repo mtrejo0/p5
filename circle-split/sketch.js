@@ -5,7 +5,6 @@
  * balls of the next ROYGBIV color: red makes orange, orange makes yellow.
  * At 500 balls the circle pops and the balls fly out.
  *
- * Click / tap inside the circle to drop another ball.
  * R resets.
  */
 
@@ -676,14 +675,12 @@ function drawHud() {
         text("Click to turn on sound.", pad, y);
       }
     }
-    textAlign(CENTER, BOTTOM);
-    fill(196, 210, 236);
-    textSize(Math.round(18 * scale));
-    text(
-      popped ? "R to reset" : "Tap inside the circle to drop a ball",
-      width / 2,
-      height - Math.round(48 * scale)
-    );
+    if (popped) {
+      textAlign(CENTER, BOTTOM);
+      fill(196, 210, 236);
+      textSize(Math.round(18 * scale));
+      text("R to reset", width / 2, height - Math.round(48 * scale));
+    }
     drawShareLinkBottom(Math.round(18 * scale), Math.round(16 * scale));
     return;
   }
@@ -706,48 +703,28 @@ function drawHud() {
     }
   }
 
-  textAlign(CENTER, BOTTOM);
-  fill(150, 166, 200);
-  textSize(13);
-  text(
-    popped ? "R to reset" : "Click inside the circle to drop a ball    ·    R to reset",
-    width / 2,
-    height - 40
-  );
+  if (popped) {
+    textAlign(CENTER, BOTTOM);
+    fill(150, 166, 200);
+    textSize(13);
+    text("R to reset", width / 2, height - 40);
+  }
   drawShareLinkBottom(16, 14);
 }
-
-let lastDropFrame = -10;
 
 function mousePressed() {
   unlockAudio();
   if (hitShareLink(mouseX, mouseY)) {
     openShareLink();
-    return;
   }
-  dropBall(mouseX, mouseY);
 }
 
 function touchStarted() {
   unlockAudio();
   if (hitShareLink(mouseX, mouseY)) {
     openShareLink();
-    return false;
   }
-  dropBall(mouseX, mouseY);
   return false;
-}
-
-function dropBall(x, y) {
-  if (popped) return;
-  if (frameCount === lastDropFrame) return;
-  lastDropFrame = frameCount;
-  const dx = x - cx;
-  const dy = y - cy;
-  if (Math.hypot(dx, dy) > arenaR - ballR * 2) return;
-
-  const angle = Math.atan2(cy - y, cx - x) + random(-0.8, 0.8);
-  spawnBall(x, y, random(MIN_SPEED, MAX_SPEED * 0.8) * viewScale, angle, 0);
 }
 
 function keyPressed() {
