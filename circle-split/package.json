@@ -1,0 +1,11 @@
+{
+  "name": "circle-split",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "record": "node record-iphone.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "^23.11.1"
+  }
+}

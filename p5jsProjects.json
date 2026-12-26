@@ -708,5 +708,23 @@
     ],
     "id": "chess-playable-hints",
     "date": "2026-03-22"
+  },
+  {
+    "name": "Salta Sleigh",
+    "emoji": "🎅",
+    "description": [
+      "Fly Santa and two reindeer through a snowy night. Hold W, Up, or click to thrust, and press Space to shoot. Spend fuel, eat cookies, grab bullet packs, and dodge or blast houses, trees, snowmen, bats, and catapult snowballs. You have 3 lives, and rare hearts add another. Cookies get scarcer as you fly. Spend money between rounds on longer flight, a bigger tank, cookie payday, and a cookie magnet."
+    ],
+    "id": "salta sleigh",
+    "date": "2026-12-25"
+  },
+  {
+    "name": "Circle Split",
+    "emoji": "🔴",
+    "description": [
+      "Hit the highlighted arc and the ball splits in two. At 500 balls the circle pops."
+    ],
+    "id": "circle-split",
+    "date": "2026-12-25"
   }
 ]
