@@ -724,7 +724,25 @@
     "description": [
       "Hit the highlighted arc and the ball splits in two. At 500 balls the circle pops."
     ],
-    "id": "circle-split",
+      "id": "circle-split",
     "date": "2026-12-25"
+  },
+  {
+    "name": "Tetris Backtrack",
+    "emoji": "🧱",
+    "description": [
+      "A 10 by 10 board and 15 tetris pieces. Rotate and place them, then write backtrack() to answer whether they all fit."
+    ],
+    "id": "tetris-backtrack",
+    "date": "2026-12-26"
+  },
+  {
+    "name": "Kestrel",
+    "emoji": "🏜️",
+    "description": [
+      "Hold a canyon relay in first person. Move, jump, and fire the Rook carbine at shardlings and bulwarks across three waves."
+    ],
+    "id": "kestrel",
+    "date": "2026-12-29"
   }
 ]

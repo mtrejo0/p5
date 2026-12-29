@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kestrel</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #1a120c;
+      color: #f4efe6;
+      font-family: "Avenir Next", "Segoe UI", sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+    #crosshair {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 22px;
+      height: 22px;
+      margin: -11px 0 0 -11px;
+    }
+    #crosshair span {
+      position: absolute;
+      background: rgba(255, 244, 226, 0.95);
+      box-shadow: 0 0 0 1px rgba(40, 24, 12, 0.35);
+    }
+    #crosshair span:nth-child(1),
+    #crosshair span:nth-child(2) {
+      width: 2px;
+      height: 7px;
+      left: 10px;
+    }
+    #crosshair span:nth-child(1) { top: 0; }
+    #crosshair span:nth-child(2) { bottom: 0; }
+    #crosshair span:nth-child(3),
+    #crosshair span:nth-child(4) {
+      width: 7px;
+      height: 2px;
+      top: 10px;
+    }
+    #crosshair span:nth-child(3) { left: 0; }
+    #crosshair span:nth-child(4) { right: 0; }
+    #crosshair.hit span { background: #ffb067; }
+    #status {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 13px;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+    }
+    #bars {
+      position: absolute;
+      left: 50%;
+      bottom: 24px;
+      width: min(420px, calc(100% - 40px));
+      transform: translateX(-50%);
+      padding: 10px 12px 12px;
+      border-radius: 14px;
+      background: rgba(18, 12, 8, 0.42);
+    }
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+    .bar {
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(20, 12, 8, 0.55);
+      overflow: hidden;
+      margin: 4px 0 8px;
+    }
+    .bar > span {
+      display: block;
+      height: 100%;
+      width: 100%;
+    }
+    #veil > span { background: linear-gradient(90deg, #4fb7b0, #b7f0ea); }
+    #hull > span { background: linear-gradient(90deg, #d7c4a4, #fff6e8); }
+    #ammo {
+      position: absolute;
+      right: 22px;
+      bottom: 24px;
+      min-width: 92px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(18, 12, 8, 0.42);
+      font-variant-numeric: tabular-nums;
+      font-size: 22px;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+    }
+    #ammo small {
+      display: block;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+    #hurt {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, transparent 45%, rgba(140, 28, 18, 0.55));
+      opacity: 0;
+    }
+    #overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, rgba(18, 28, 32, 0.28), rgba(26, 16, 10, 0.72));
+      pointer-events: auto;
+    }
+    #card {
+      width: min(460px, calc(100% - 32px));
+      padding: 28px 28px 24px;
+      border: 1px solid rgba(244, 239, 230, 0.18);
+      border-radius: 18px;
+      background: rgba(22, 16, 12, 0.82);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+    }
+    #card h1 {
+      margin: 0 0 8px;
+      font-size: 42px;
+      letter-spacing: 0.04em;
+    }
+    #card p {
+      margin: 0 0 14px;
+      line-height: 1.45;
+      color: #e7dccb;
+    }
+    #card ul {
+      margin: 0 0 18px;
+      padding-left: 18px;
+      color: #d9cbb8;
+      line-height: 1.5;
+    }
+    button {
+      pointer-events: auto;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      background: #e7a15a;
+      color: #2a180c;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="hud">
+    <div id="crosshair"><span></span><span></span><span></span><span></span></div>
+    <div id="status">Wave 1</div>
+    <div id="bars">
+      <div class="bar-label"><span>Veil</span><span id="veil-num">60</span></div>
+      <div class="bar" id="veil"><span></span></div>
+      <div class="bar-label"><span>Hull</span><span id="hull-num">100</span></div>
+      <div class="bar" id="hull"><span></span></div>
+    </div>
+    <div id="ammo"><small>Rook</small><span id="ammo-count">24 / 96</span></div>
+    <div id="hurt"></div>
+  </div>
+  <div id="overlay">
+    <div id="card">
+      <h1>Kestrel</h1>
+      <p id="blurb">Hold the canyon relay. Clear the machines before they overrun the tower.</p>
+      <ul>
+        <li>WASD move, mouse look, click to fire</li>
+        <li>Space jump, Shift sprint, R reload</li>
+        <li>Run into floating health icons to restore life</li>
+        <li>Climb the ramp to the second floor. Blue circles teleport.</li>
+      </ul>
+      <button id="start" type="button">Enter the canyon</button>
+    </div>
+  </div>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
