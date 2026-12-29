@@ -223,6 +223,7 @@ function addBox(x, y, z, w, h, d, material) {
     maxY: y + h / 2,
     minZ: z - d / 2,
     maxZ: z + d / 2,
+    stand: true,
   });
   return mesh;
 }
@@ -459,7 +460,7 @@ function buildWorld() {
   band.position.set(0, 6.4, 0);
   const dish = addDetail(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 1.15, 0.28, 16), shared.metal));
   dish.position.set(0, 8.55, 0);
-  colliders.push({ minX: -1.7, maxX: 1.7, minY: 0, maxY: 8.5, minZ: -1.7, maxZ: 1.7 });
+  colliders.push({ minX: -1.7, maxX: 1.7, minY: 0, maxY: 8.5, minZ: -1.7, maxZ: 1.7, stand: true });
 
   addTrianglePortal(0, 0, -32.4, 0, "#7fe0d6");
   addTrianglePortal(0, 0, 32.4, Math.PI, "#7fe0d6");
@@ -471,11 +472,11 @@ function buildWorld() {
   deck.scale.set(13, 0.4, 13);
   floors.push({ minX: 18, maxX: 31, minZ: 16, maxZ: 29, y: FLOOR_Y });
   shotSolids.push({ minX: 18, maxX: 31, minY: FLOOR_Y - 0.4, maxY: FLOOR_Y, minZ: 16, maxZ: 29 });
-  colliders.push({ minX: 17.85, maxX: 18.15, minY: 0, maxY: FLOOR_Y - 0.02, minZ: 16, maxZ: 29 });
-  colliders.push({ minX: 30.85, maxX: 31.15, minY: 0, maxY: FLOOR_Y - 0.02, minZ: 16, maxZ: 29 });
-  colliders.push({ minX: 18, maxX: 31, minY: 0, maxY: FLOOR_Y - 0.02, minZ: 28.85, maxZ: 29.15 });
-  colliders.push({ minX: 18, maxX: 20.9, minY: 0, maxY: FLOOR_Y - 0.02, minZ: 15.85, maxZ: 16.15 });
-  colliders.push({ minX: 27.1, maxX: 31, minY: 0, maxY: FLOOR_Y - 0.02, minZ: 15.85, maxZ: 16.15 });
+  colliders.push({ minX: 17.85, maxX: 18.15, minY: 0, maxY: FLOOR_Y - 0.02, minZ: 16, maxZ: 29, stand: false });
+  colliders.push({ minX: 30.85, maxX: 31.15, minY: 0, maxY: FLOOR_Y - 0.02, minZ: 16, maxZ: 29, stand: false });
+  colliders.push({ minX: 18, maxX: 31, minY: 0, maxY: FLOOR_Y - 0.02, minZ: 28.85, maxZ: 29.15, stand: false });
+  colliders.push({ minX: 18, maxX: 20.9, minY: 0, maxY: FLOOR_Y - 0.02, minZ: 15.85, maxZ: 16.15, stand: false });
+  colliders.push({ minX: 27.1, maxX: 31, minY: 0, maxY: FLOOR_Y - 0.02, minZ: 15.85, maxZ: 16.15, stand: false });
   ramps.push({ minX: 21, maxX: 27, minZ: 10, maxZ: 16, zLow: 10, zHigh: 16, yHigh: FLOOR_Y });
   addRampMesh(21, 27, 10, 16, FLOOR_Y);
 
@@ -556,28 +557,71 @@ function overlaps(x, y, z, radius, height, box) {
   return dx * dx + dz * dz < radius * radius;
 }
 
+function onFootprint(x, z, radius, minX, maxX, minZ, maxZ) {
+  if (radius <= 0) return x >= minX && x <= maxX && z >= minZ && z <= maxZ;
+  const nearestX = Math.max(minX, Math.min(x, maxX));
+  const nearestZ = Math.max(minZ, Math.min(z, maxZ));
+  const dx = x - nearestX;
+  const dz = z - nearestZ;
+  return dx * dx + dz * dz <= radius * radius;
+}
+
 function rampHeight(ramp, z) {
   const span = ramp.zLow - ramp.zHigh || 1;
   const t = Math.max(0, Math.min(1, (ramp.zLow - z) / span));
   return ramp.yHigh * t;
 }
 
-function supportHeight(x, z, feetY) {
+function supportHeight(x, z, feetY, radius = 0) {
   let best = 0;
   for (const floor of floors) {
-    if (x < floor.minX || x > floor.maxX || z < floor.minZ || z > floor.maxZ) continue;
+    if (!onFootprint(x, z, radius, floor.minX, floor.maxX, floor.minZ, floor.maxZ)) continue;
     if (feetY >= floor.y - 0.55) best = Math.max(best, floor.y);
   }
   for (const ramp of ramps) {
-    if (x < ramp.minX || x > ramp.maxX || z < ramp.minZ || z > ramp.maxZ) continue;
+    if (!onFootprint(x, z, radius, ramp.minX, ramp.maxX, ramp.minZ, ramp.maxZ)) continue;
     const y = rampHeight(ramp, z);
     if (feetY >= y - 0.55) best = Math.max(best, y);
   }
   for (const box of colliders) {
-    if (x < box.minX || x > box.maxX || z < box.minZ || z > box.maxZ) continue;
+    if (box.stand === false) continue;
+    if (!onFootprint(x, z, radius, box.minX, box.maxX, box.minZ, box.maxZ)) continue;
     if (feetY >= box.maxY - 0.55) best = Math.max(best, box.maxY);
   }
   return best;
+}
+
+function separate(entity, radius, height) {
+  for (let iter = 0; iter < 4; iter++) {
+    let pushed = false;
+    for (const box of colliders) {
+      if (entity.y >= box.maxY || entity.y + height <= box.minY) continue;
+      const nearestX = Math.max(box.minX, Math.min(entity.x, box.maxX));
+      const nearestZ = Math.max(box.minZ, Math.min(entity.z, box.maxZ));
+      let dx = entity.x - nearestX;
+      let dz = entity.z - nearestZ;
+      const distSq = dx * dx + dz * dz;
+      if (distSq >= radius * radius) continue;
+      if (distSq > 1e-8) {
+        const dist = Math.sqrt(distSq);
+        const push = radius - dist + 0.002;
+        entity.x += (dx / dist) * push;
+        entity.z += (dz / dist) * push;
+      } else {
+        const left = entity.x - box.minX;
+        const right = box.maxX - entity.x;
+        const back = entity.z - box.minZ;
+        const front = box.maxZ - entity.z;
+        const nearest = Math.min(left, right, back, front);
+        if (nearest === left) entity.x = box.minX - radius - 0.002;
+        else if (nearest === right) entity.x = box.maxX + radius + 0.002;
+        else if (nearest === back) entity.z = box.minZ - radius - 0.002;
+        else entity.z = box.maxZ + radius + 0.002;
+      }
+      pushed = true;
+    }
+    if (!pushed) break;
+  }
 }
 
 function blocked(x, y, z, radius, height) {
@@ -1166,7 +1210,9 @@ function updatePlayer(dt) {
   }
   player.vx = wishX;
   player.vz = wishZ;
+  separate(player, RADIUS, HEIGHT);
   slide(player, player.vx * dt, player.vz * dt, RADIUS, HEIGHT);
+  separate(player, RADIUS, HEIGHT);
 
   if (keys.has("Space") && player.grounded) {
     player.vy = JUMP;
@@ -1174,7 +1220,7 @@ function updatePlayer(dt) {
   }
   player.vy -= GRAVITY * dt;
   player.y += player.vy * dt;
-  const support = supportHeight(player.x, player.z, player.y);
+  const support = supportHeight(player.x, player.z, player.y, RADIUS);
   if (player.grounded && support < player.y - 0.45) player.grounded = false;
   if (player.y <= support && player.vy <= 0.01) {
     player.y = support;
@@ -1184,6 +1230,7 @@ function updatePlayer(dt) {
     player.y = support;
     player.vy = 0;
   }
+  separate(player, RADIUS, HEIGHT);
 
   portalCool = Math.max(0, portalCool - dt);
   const insidePad = teleports.some((pad) => {
@@ -1271,6 +1318,7 @@ function frame(now) {
 
   if (state.mode === "play") {
     grace = Math.max(0, grace - dt);
+    if (!state.locked && edgeTurn) look(-edgeTurn * EDGE_TURN_SPEED * dt, 0);
     updatePlayer(dt);
     updateSpawns(dt);
     updateEnemies(dt);
@@ -1303,6 +1351,10 @@ function look(dx, dy) {
   player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch));
 }
 
+let edgeTurn = 0;
+const EDGE_MARGIN = 12;
+const EDGE_TURN_SPEED = 900;
+
 window.addEventListener("keydown", (event) => {
   keys.add(event.code);
   if (event.code === "KeyR") reload();
@@ -1320,9 +1372,20 @@ window.addEventListener("mouseup", (event) => {
 window.addEventListener("mousemove", (event) => {
   if (state.mode !== "play") return;
   look(event.movementX, event.movementY);
+  if (state.locked) {
+    edgeTurn = 0;
+    return;
+  }
+  if (event.clientX <= EDGE_MARGIN) edgeTurn = 1;
+  else if (event.clientX >= window.innerWidth - EDGE_MARGIN) edgeTurn = -1;
+  else edgeTurn = 0;
+});
+window.addEventListener("mouseleave", () => {
+  edgeTurn = 0;
 });
 document.addEventListener("pointerlockchange", () => {
   state.locked = document.pointerLockElement === canvas;
+  if (state.locked) edgeTurn = 0;
 });
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
